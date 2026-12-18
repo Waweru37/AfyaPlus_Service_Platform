@@ -1,40 +1,40 @@
 # Merge Conflict Log — AfyaPlus Week 6
 
-## Resolved merge conflict (example)
+## Real Resolved Merge Conflict
 
-**PR:** `feat/mcp-resource` → `main`  
-**Date:** 2026-12-17  
-**Files in conflict:** `logistics_mcp.py`, `agent_api.py`
+- **Branches:** `feat/mcp-logging-docs` and `feat/release-policy` merged into `main`
+- **Conflicting file:** `CONTRIBUTING.md` (`## Code standards`)
 
-### What happened
-The `feat/mcp-resource` branch added a `clinics://list` MCP resource to
-`logistics_mcp.py`. Meanwhile, `main` had added the `get_delivery_eta` tool and
-updated `agent_api.py` to expose the agent through an authenticated endpoint.
-Both branches touched `logistics_mcp.py` (different functions) and `agent_api.py`
-(the tool-import block).
-
-### Conflict details (`logistics_mcp.py`)
+### Conflict Output
+```text
+Auto-merging CONTRIBUTING.md
+CONFLICT (content): Merge conflict in CONTRIBUTING.md
+Automatic merge failed; fix conflicts and then commit the result.
 ```
-<<<<<<< HEAD
-    return json.dumps({"from": from_clinic_id, "to": to_clinic_id, ...})
-=======
-    return json.dumps({"from": from_clinic_id, "to": to_clinic_id, ...})
 
-@mcp.resource("clinics://list")
-def list_clinics() -> str:
-    ...
->>>>>>> feat/mcp-resource
+### Conflict Markers Observed in `CONTRIBUTING.md`
+```text
+<<<<<<< HEAD
+- Emit timestamped MCP tool logs to both stderr and mcp_tools.log for trace correlation.
+=======
+- Verify 200/401/403/422 curl checks and 7/7 MCP tests pass before tagging releases.
+>>>>>>> feat/release-policy
 ```
 
 ### Resolution
-Kept both: the `get_delivery_eta` tool from `main` and the `list_clinics`
-resource from the feature branch. Verified the MCP server still exposes
-3 tools + 1 resource and that `list_clinics` returns valid JSON.
+Kept **both** standards in `CONTRIBUTING.md` so both MCP log correlation and pre-release curl/MCP verification remain enforced.
 
-### Verification
-- `python logistics_mcp.py` starts and lists tools + resource.
-- `read_resource("clinics://list")` returns the clinic list.
-- Agent multi-tool answer succeeds through the authenticated endpoint.
-
-**Resolved by:** AI Engineering Team  
-**Merge method:** squash merge into `main` after review.
+### Git History Graph (`git log --graph --oneline --all -n 10`)
+```text
+*   071f328 Merge branch 'feat/release-policy' into main (resolved CONTRIBUTING.md conflict)
+|\  
+| * 4c21481 docs(contributing): require pre-release curl and MCP test verification
+* |   56f3f65 Merge branch 'feat/mcp-logging-docs' into main
+|\ \  
+| |/  
+|/|   
+| * 51a02f4 docs(contributing): document MCP tool log correlation standard
+|/  
+* fea2ebf feat(platform): add real curl/MCP/agent/trace verification and update docs
+* b3dcb5b first commit
+```
