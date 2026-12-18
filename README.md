@@ -1,9 +1,6 @@
 ## The AfyaPlus Service Platform (API + Container + MCP Agent)
 
-A self-contained capstone consolidating Week 6: a secured FastAPI triage service
-with JWT authentication, a Docker container with Compose and a Kubernetes
-manifest, a logistics MCP server (3 tools + 1 resource), and an agent behind its
-own authenticated API — all linked by trace ids.
+A secured FastAPI triage service with JWT authentication, a Docker container with Compose and a Kubernetes manifest, a logistics MCP server (3 tools + 1 resource), and an agent behind its own authenticated API — all linked by trace ids.
 
 ### What's inside
 
