@@ -26,3 +26,4 @@
 - Errors returned as instructive data (never raw stack traces to clients).
 - One log line per MCP tool call.
 - Secrets injected at runtime via `--env-file`, never baked into images.
+- Emit timestamped MCP tool logs to both stderr and mcp_tools.log for trace correlation.
