@@ -1,0 +1,18 @@
+services:
+  triage:
+    build: .
+    image: afyaplus-service-platform:1.0.0
+    ports:
+      - "8000:8000"
+    env_file: .env
+    restart: unless-stopped
+
+  agent:
+    build: .
+    image: afyaplus-service-platform:1.0.0
+    ports:
+      - "8001:8001"
+    env_file: .env
+    depends_on:
+      - triage
+    command: uvicorn agent_api:app --host 0.0.0.0 --port 8001
