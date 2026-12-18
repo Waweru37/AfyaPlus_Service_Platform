@@ -26,3 +26,4 @@
 - Errors returned as instructive data (never raw stack traces to clients).
 - One log line per MCP tool call.
 - Secrets injected at runtime via `--env-file`, never baked into images.
+- Verify 200/401/403/422 curl checks and 7/7 MCP tests pass before tagging releases.
