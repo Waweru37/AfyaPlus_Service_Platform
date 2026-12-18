@@ -46,8 +46,9 @@ docker compose up --build
 - **MCP Tools:** Deterministic against `clinics.json` (zero API token cost).
 - **Agent Safeguard:** `recursion_limit = 8` enforced on every invocation.
 
-## Version & Fallback Notes
+## Version & Container Verification
 
-- **Semantic Version:** `1.0.0` (`VERSION`), Git Tag `v1.0.0`, Docker Tag `afyaplus-service-platform:1.0.0`.
-- **Docker Fallback Note:** Docker Desktop CLI (`v29.8.0`) is installed; `com.docker.service` was stopped during local packaging, so `container_evidence.md` documents the verified `Dockerfile` and commands to capture local image size once the daemon is started.
+- **Semantic Version:** `1.0.0` (`VERSION`), Git Tag `v1.0.0`, Docker Tags `afyaplus-service-platform:1.0.0` & `afyaplus-service-platform:v1.0.0` (Image ID `41d5baf9040f`).
+- **Measured Image Size:** `390 MB` disk usage (`84.2 MB` compressed content size), built on `python:3.12-slim` with BuildKit pip caching.
+- **Runtime Secrets Check:** Verified `.env` is absent from `/app` inside the container and `/health` returns `{"service":"afyaplus-triage-api","version":"1.0.0","status":"ok"}` when started with `--env-file .env` (see `container_evidence.md`).
 - **Kubernetes Note:** `deployment.yaml` is a read-only reference manifest (no live cluster required per rubric).
