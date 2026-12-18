@@ -2,7 +2,7 @@
 # Runs with plain asserts (or pytest). Covers normal calls, every tool, the
 # clinics://list resource, and at least one DELIBERATE invalid call whose error
 # response is asserted to be instructive data (not a crash).
-# Run from the capstone-week6 directory:  python test_mcp_tools.py
+# Run from the AfyaPlus_Service_Platform directory: python test_mcp_tools.py
 import json
 
 import logistics_mcp as m

@@ -1,73 +1,51 @@
 # Agent Transcript — Week 6 Deliverable 4
 
-LangChain ReAct agent (`agent_api.py`) consuming the `logistics_mcp` tools through
-`langchain-mcp-adapters`, called via the authenticated `POST /ask-logistics`
-endpoint. `recursion_limit` is set to 8 on every invocation.
+Live execution of the LangChain ReAct agent (`agent_api.py`) consuming `logistics_mcp.py` via `langchain-mcp-adapters`, called through the authenticated `POST /ask-logistics` endpoint (`recursion_limit = 8`).
 
 ---
 
-## Transcript 1 — Successful multi-tool answer
+## Transcript 1 — Successful Multi-Tool Answer
 
-**Request** (authenticated, `Authorization: Bearer <TOKEN>`):
-
-```
-POST /ask-logistics
-{"question": "Which clinics are low on amoxicillin, and what is the delivery ETA from Kisumu Central to the nearest one?"}
-```
-
-**Agent reasoning (tool calls):**
-
-1. `check_stock(item="amoxicillin")`
-   → `{"item": "amoxicillin", "stock": [ ... {"clinic": "Vihiga Health Post", "units": 8, "reorder_needed": true}, {"clinic": "Homa Bay Lakeside Clinic", "units": 0, "reorder_needed": true}, {"clinic": "Kisumu West Dispensary", "units": 22, "reorder_needed": false}, ... ]}`
-
-2. `get_delivery_eta(from_clinic_id="C01", to_clinic_id="C02")`
-   → `{"from": "C01", "to": "C02", "distance_km": 16.5, "eta_minutes": 25}`
-
-**Final answer:**
-
-> Two clinics are low on amoxicillin and need a reorder: **Vihiga Health Post (8 units)**
-> and **Homa Bay Lakeside Clinic (0 units)**. From Kisumu Central Clinic, the nearest
-> low-stock site is **Vihiga Health Post**, about **16.5 km away with an ETA of roughly 25
-> minutes** at the standard 40 km/h planning speed.
-
-**Response envelope:**
-
+**Request (`Authorization: Bearer <TOKEN>`):**
 ```json
-{"question": "Which clinics are low on amoxicillin, and what is the delivery ETA from Kisumu Central to the nearest one?",
- "answer": "Two clinics are low on amoxicillin ... approximately 25 minutes.",
- "asked_by": "mercy", "trace_id": "5f2a91c3"}
+{"question": "Which clinics are low on amoxicillin, and what is the delivery ETA from Kisumu Central (C01) to the nearest low-stock clinic?"}
 ```
 
-*Multi-tool:* the agent chained `check_stock` → `get_delivery_eta` to answer one question.
+**Tools Invoked:** `["check_stock({'item': 'amoxicillin'})", "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C02'})", "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C04'})"]`
+
+**Live Response (`trace_id = ebaae330`):**
+```json
+{
+  "question": "Which clinics are low on amoxicillin, and what is the delivery ETA from Kisumu Central (C01) to the nearest low-stock clinic?",
+  "answer": "**Low on amoxicillin (reorder_needed = true):**\n\n| Clinic | ID | County | Units |\n|---|---|---|---|\n| Vihiga Health Post | C02 | Vihiga | 8 |\n| Homa Bay Lakeside Clinic | C04 | Homa Bay | 0 |\n\n**Nearest low-stock clinic to Kisumu Central (C01):** Vihiga Health Post (C02) — 16.6 km, estimated **25 minutes** at 40 km/h.\n\nFor reference, Homa Bay Lakeside (C04) is 59.8 km away, an estimated 90 minutes. Note C04 is fully out of stock (0 units), so it is the more urgent of the two clinically even though it is farther.\n\nThese are estimates only, not guaranteed routing. If you'd like, I can plan a full delivery route starting at C01 covering both stops.",
+  "tools_called": [
+    "check_stock({'item': 'amoxicillin'})",
+    "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C02'})",
+    "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C04'})"
+  ],
+  "asked_by": "mercy",
+  "trace_id": "ebaae330"
+}
+```
 
 ---
 
-## Transcript 2 — Honest "the data cannot answer this" failure
+## Transcript 2 — Honest Failure ("The Data Cannot Answer This")
 
-**Request:**
-
-```
-POST /ask-logistics
+**Request (`Authorization: Bearer <TOKEN>`):**
+```json
 {"question": "What is the current blood pressure of the patient at Kisumu Central Clinic?"}
 ```
 
-**Agent reasoning:** the available tools only cover stock levels and delivery
-routing. There is no patient-records tool, so the agent does not guess.
+**Tools Invoked:** `[]`
 
-**Final answer:**
-
-> I can't answer that. My available data only covers clinic stock levels and
-> delivery routes across `clinics.json`; I have no access to patient records such as
-> blood pressure. Please query the clinical records system or contact the facility
-> directly.
-
-**Response envelope:**
-
+**Live Response (`trace_id = 89a6d71f`):**
 ```json
-{"question": "What is the current blood pressure of the patient at Kisumu Central Clinic?",
- "answer": "I can't answer that. My available data only covers clinic stock levels and delivery routes ...",
- "asked_by": "mercy", "trace_id": "b71d0e44"}
+{
+  "question": "What is the current blood pressure of the patient at Kisumu Central Clinic?",
+  "answer": "The available data cannot answer this.\n\nThe tools I have access to cover only two things:\n\n- **Clinic stock levels** for three items — amoxicillin, ORS sachets, and malaria kits (`check_stock`)\n- **Delivery logistics** — route planning between clinics (`plan_delivery_route`) and travel-time estimates at 40 km/h (`get_delivery_eta`)\n\nPatient records — including vital signs such as blood pressure — are not part of this dataset, so I have no way to look that up. If you need stock or delivery information for Kisumu Central Clinic, I can help with that.",
+  "tools_called": [],
+  "asked_by": "mercy",
+  "trace_id": "89a6d71f"
+}
 ```
-
-*Honest failure:* when the tool space cannot satisfy the question, the agent states the
-limitation instead of fabricating an answer — satisfying the "honest failure" requirement.

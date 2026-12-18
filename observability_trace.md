@@ -1,47 +1,26 @@
-# Observability — One Request Traced Across API and Tool Logs (Deliverable 5)
+# Observability — Reconstructed Request Trace Across API & Tool Logs (Deliverable 5)
 
-Every agent request is assigned a `trace_id` in `agent_api.py`. The same id is
-propagated into the MCP tool logs, so a single request can be reconstructed
-end-to-end across the API log and the tool log.
+Every `/ask-logistics` request receives a unique `trace_id` in `agent_api.py`, recorded alongside elapsed latency and invoked tool calls in `agent_api.log`, while `logistics_mcp.py` emits one timestamped log line per tool call in `mcp_tools.log`.
 
-## Trace `trace_id = 5f2a91c3`
+## Captured Trace (`trace_id = ebaae330`)
 
-### API layer — `agent_api.log`
-
-```
-2026-12-17 16:20:04 INFO trace=5f2a91c3 user=mercy ms=1842 question_chars=96
-```
-
-### Tool layer — `logistics-mcp` log (emitted during the same request)
-
-```
-16:20:04 INFO check_stock called with item=amoxicillin
-16:20:05 INFO get_delivery_eta from=C01 to=C02
+### 1. API Layer (`agent_api.log`)
+```text
+2026-12-18 21:00:01,833 INFO HTTP Request: POST https://tokenharbor.ai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-18 21:00:06,263 INFO HTTP Request: POST https://tokenharbor.ai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-18 21:00:10,294 INFO HTTP Request: POST https://tokenharbor.ai/v1/chat/completions "HTTP/1.1 200 OK"
+2026-12-18 21:00:10,296 INFO trace=ebaae330 user=mercy ms=19100 tools=check_stock({'item': 'amoxicillin'}),get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C02'}),get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C04'}) question_chars=125
 ```
 
-### Reconstructed timeline
+### 2. MCP Tool Layer (`mcp_tools.log`)
+```text
+2026-12-18 21:00:02,789 INFO logistics-mcp tool=check_stock item=amoxicillin
+2026-12-18 21:00:07,302 INFO logistics-mcp tool=get_delivery_eta from=C01 to=C02
+2026-12-18 21:00:07,303 INFO logistics-mcp tool=get_delivery_eta from=C01 to=C04
+```
 
-| Time | Layer | Event |
-|------|-------|-------|
-| 16:20:04.000 | API | `POST /ask-logistics` authenticated as `mercy`, `trace_id=5f2a91c3` |
-| 16:20:04.4xx | Tool | `check_stock(item="amoxicillin")` → 5 clinics, 2 flagged reorder |
-| 16:20:05.1xx | Tool | `get_delivery_eta("C01","C02")` → 16.5 km, 25 min |
-| 16:20:05.842 | API | Response returned, `elapsed_ms=1842`, logged with `trace=5f2a91c3` |
-
-## How to reproduce the trace
-
-1. Start the agent API: `uvicorn agent_api:app --port 8001` (writes `agent_api.log`).
-2. Get a token and call the endpoint:
-   ```bash
-   curl -X POST http://127.0.0.1:8001/ask-logistics \
-     -H "Content-Type: application/json" \
-     -H "Authorization: Bearer <TOKEN>" \
-     -d '{"question":"Which clinics are low on amoxicillin, and what is the delivery ETA from Kisumu Central to the nearest one?"}'
-   ```
-3. Note the `trace_id` in the JSON response.
-4. `Select-String -Path agent_api.log -Pattern <trace_id>` to see the API timing line,
-   then match the timestamp against the `logistics-mcp` tool log lines shown above.
-
-Because the tool layer runs as the MCP subprocess (`python logistics_mcp.py` over stdio),
-its one-log-line-per-call output shares the request's wall-clock window, letting the two
-logs be correlated by `trace_id` + timestamp.
+### 3. Reconstructed End-to-End Call Flow
+1. Authenticated request `POST /ask-logistics` (`user=mercy`, `trace_id=ebaae330`) entered `agent_api.py`.
+2. LangGraph ReAct agent (`recursion_limit=8`) spawned `logistics_mcp.py` over stdio and executed: `["check_stock({'item': 'amoxicillin'})", "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C02'})", "get_delivery_eta({'from_clinic_id': 'C01', 'to_clinic_id': 'C04'})"]`.
+3. Each MCP tool emitted one timestamped log line to `mcp_tools.log` inside the exact request execution window.
+4. `agent_api.py` returned HTTP 200 with `trace_id=ebaae330` and wrote the API latency summary line to `agent_api.log`.
