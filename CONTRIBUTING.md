@@ -1,4 +1,4 @@
-# Contributing — AfyaPlus Week 6 Service Platform
+# Contributing â€” AfyaPlus Week 6 Service Platform
 
 ## Branching policy
 - `main` is the production branch. It is always deployable and protected.
@@ -27,3 +27,4 @@
 - One log line per MCP tool call.
 - Secrets injected at runtime via `--env-file`, never baked into images.
 - Emit timestamped MCP tool logs to both stderr and mcp_tools.log for trace correlation.
+- Verify 200/401/403/422 curl checks and 7/7 MCP tests pass before tagging releases.
